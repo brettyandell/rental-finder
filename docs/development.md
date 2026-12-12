@@ -11,7 +11,7 @@ The tree below shows what each folder holds.
 .github/
   workflows/ci.yml           tests and build checks on Node.js 18, 20 and 22, on Linux and Windows
   ISSUE_TEMPLATE/            bug report, out-of-date fact, report from an assistant
-  assets/                    brand kit: banner, icon, wordmark, social preview
+  assets/                    brand kit: banner, icon, wordmark, social preview, LinkedIn kit
   SECURITY.md                how to report a security problem
   pull_request_template.md   the checklist shown on a new pull request
 docs/

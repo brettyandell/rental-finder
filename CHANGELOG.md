@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- New README banner and social preview: the icon inside cyan-to-emerald rings, with four stripes. The skill itself is unchanged.
+
+### Added
+
+- A ring version of the logo and a LinkedIn kit in `.github/assets/linkedin/`.
+
 ## 2.1.1 - 2026-12-12
 
 ### Fixed
