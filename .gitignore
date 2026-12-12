@@ -1,0 +1,46 @@
+# The scripts have no dependencies and read no settings; these are here in case a tool adds them.
+node_modules/
+.env
+.env.*
+
+# npm run package
+dist/
+
+# Python caches (scripts/shrink-logos.py)
+__pycache__/
+*.py[cod]
+
+# A report built without --out lands beside its JSON. Keep a working report and those copies
+# out of commits. docs/demo and assets/report-viewer.html are committed on purpose, so the
+# three file names are ignored only at the repository root and in skills/rental-finder/assets.
+/report.json
+/index.html
+/widget.html
+/summary.html
+/report.html
+/out/
+/logos/
+/logos-small/
+/img/
+/skills/rental-finder/assets/index.html
+/skills/rental-finder/assets/widget.html
+/skills/rental-finder/assets/summary.html
+
+# Scratch renders: one-off browser captures and check images. The README images in
+# docs/images and the release screenshots in docs/builds are committed.
+/screenshot*.png
+/tools/*.png
+/docs/images/*-check.png
+
+# OS and editor leftovers
+.DS_Store
+Thumbs.db
+desktop.ini
+*.bak
+*.orig
+*.swp
+*~
+.vscode/
+.idea/
+npm-debug.log*
+/*.zip

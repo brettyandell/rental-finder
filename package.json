@@ -1,0 +1,19 @@
+{
+  "name": "rental-finder-skill",
+  "version": "2.1.0",
+  "private": true,
+  "description": "rental-finder: an agent skill that finds the cheapest US rental car for a trip and shows it as a report.",
+  "author": "Brett Yandell",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test tests/rental-finder.test.mjs",
+    "sample": "node skills/rental-finder/scripts/build-report.mjs skills/rental-finder/assets/report-sample.json --out docs/demo",
+    "viewer": "node skills/rental-finder/scripts/build-report.mjs --viewer skills/rental-finder/assets/report-viewer.html",
+    "package": "node tools/package.mjs",
+    "screenshots": "node tools/make-screenshots.mjs"
+  }
+}

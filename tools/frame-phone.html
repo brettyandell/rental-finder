@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rental-finder full page on a phone</title>
+<link rel="stylesheet" href="frame.css">
+<style>
+  /* A plain phone outline: a thin black bezel with a one-pixel ring, no notch, no buttons, no maker's marks.
+     The screen is 390 CSS px wide. Its height comes from ?h= (see the script below). */
+  .phone { width: 390px; border: 6px solid #010409; border-radius: 34px; box-shadow: 0 0 0 1px #484f58; background: #010409; overflow: hidden; }
+  .phone iframe { display: block; width: 390px; height: 760px; border: 0; }
+</style>
+</head>
+<body>
+<!-- One section of the sample full page (docs/demo/index.html) on a phone screen, in the report's dark theme.
+       ?s=deal|dates|opts|fuel|notes   the section that starts just below the pinned header
+       &h=760                          the screen height in CSS px
+       &trim=8                         slide this many CSS px of the section's empty top padding under the header
+     Without &h the page only measures: it reports the screen heights at which the pinned bottom bar's
+     top edge falls in a gap, so tools/make-screenshots.mjs can pick one height that suits all three images.
+     Open it over http (the script serves the repo); from a file the page cannot reach the report. -->
+<main class="frame" id="frame"><div class="phone"><iframe id="screen" src="../docs/demo/index.html" title="rental-finder full page"></iframe></div></main>
+<script>
+  const query = new URLSearchParams(location.search);
+  const name = query.get('s') || 'deal';
+  const asked = Number(query.get('h')) || 0;
+  const trimmed = Math.max(0, Number(query.get('trim')) || 0);
+  const MIN = 640;        // shortest and tallest screen the measuring pass offers
+  const MAX = 860;
+  const TRIM = 16;        // the most of a section's empty top padding that may slide under the header
+  const AIR = 6;          // clear CSS px kept between the header and the section's first row when padding is trimmed
+  const GAP = 3;          // clear CSS px wanted on each side of a cut
+  const TIGHT = 1;        // clear CSS px a cut must have: enough that nothing is sliced
+  const ROW = 72;         // a drawn box up to this tall is a row, a chip or a cell
+  const CARD = 420;       // a drawn box up to this tall is a card; taller ones are sections
+  const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const settled = () => Promise.race([new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))), pause(300)]);
+  function isDark(color) {
+    const parts = /^rgba?\(([^)]+)\)$/.exec(color);
+    if (!parts) return null;
+    const [red, green, blue, alpha = 1] = parts[1].split(/[\s,/]+/).map(Number);
+    if (alpha < 0.5) return null;
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue < 90;
+  }
+  window.shotSize = () => {
+    const box = document.getElementById('frame').getBoundingClientRect();
+    return { width: box.width, height: box.height };
+  };
+
+  // Everything a cut must not pass through, as { top, bottom, card } in page coordinates:
+  // each line of text, each picture, and each drawn box (a background, or a border above and below).
+  // "card" marks the boxes a cut may cross when no screen height avoids them all.
+  function blockers(page, view) {
+    const found = [];
+    const offset = view.scrollY;
+    const add = (box, card) => { if (box.width > 1 && box.height > 1) found.push({ top: box.top + offset, bottom: box.bottom + offset, card }); };
+    const pinned = (element) => element.closest('.rf-top, .rf-foot');
+    // Not shown: hidden or fully transparent, or text kept for screen readers in a clipped one-pixel box.
+    const shown = (element) => {
+      const style = view.getComputedStyle(element);
+      if (style.visibility === 'hidden' || style.display === 'none' || Number(style.opacity) === 0) return false;
+      for (let holder = element; holder && holder !== page.body; holder = holder.parentElement) {
+        const box = holder.getBoundingClientRect();
+        if ((box.width <= 1.5 || box.height <= 1.5) && view.getComputedStyle(holder).overflow !== 'visible') return false;
+      }
+      return true;
+    };
+    const walker = page.createTreeWalker(page.body, NodeFilter.SHOW_TEXT);
+    const range = page.createRange();
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const holder = node.parentElement;
+      if (!node.nodeValue.trim() || !holder || pinned(holder) || /^(SCRIPT|STYLE|TITLE)$/.test(holder.tagName) || holder.closest('svg') || !shown(holder)) continue;
+      range.selectNodeContents(node);
+      for (const box of range.getClientRects()) add(box, false);
+    }
+    for (const element of page.body.querySelectorAll('*')) {
+      if (pinned(element) || !shown(element)) continue;
+      const box = element.getBoundingClientRect();
+      if (/^(IMG|svg|CANVAS|VIDEO)$/.test(element.tagName)) { add(box, false); continue; }
+      if (element.closest('svg')) continue;
+      const style = view.getComputedStyle(element);
+      const filled = !/^(rgba\(0, 0, 0, 0\)|transparent)$/.test(style.backgroundColor) || style.backgroundImage !== 'none';
+      const ruled = parseFloat(style.borderTopWidth) > 0 && parseFloat(style.borderBottomWidth) > 0;
+      if (!filled && !ruled) continue;
+      if (box.height <= ROW) add(box, false);
+      else if (box.height <= CARD) add(box, true);
+    }
+    return found;
+  }
+  // What a line at y crosses, with "gap" px wanted clear on each side:
+  // 'none', 'card' when it crosses only cards, '' when it cuts text, a picture or a row.
+  function cut(boxes, y, gap) {
+    let found = 'none';
+    for (const box of boxes) {
+      if (box.bottom <= y - gap || box.top >= y + gap) continue;
+      if (!box.card) return '';
+      found = 'card';
+    }
+    return found;
+  }
+  // How good an edge at y is: 'clear' (in a gap with room to spare), 'tight' (in a gap, nothing sliced),
+  // 'row' (between two rows inside a card) or '' (it would slice something).
+  function grade(boxes, y) {
+    const roomy = cut(boxes, y, GAP);
+    if (roomy === 'none') return 'clear';
+    const close = cut(boxes, y, TIGHT);
+    if (close === 'none') return 'tight';
+    return roomy || close ? 'row' : '';
+  }
+  const ORDER = ['clear', 'tight', 'row'];
+
+  // Resolves to { width, height, start, ... } or to { error }.
+  //   measuring (no &h):  fits: [[height, trim, grade], ...] each screen height that gives a clean bottom edge,
+  //                                                           with the least trimming of the section's top padding that does it
+  //   showing (&h=N):     edge: 'clear', 'tight' or 'row'     how the bottom edge landed (see grade above)
+  window.shotReady = (async () => {
+    const frame = document.getElementById('screen');
+    if (asked) frame.style.height = asked + 'px';
+    await new Promise((resolve, reject) => {
+      const loaded = () => { try { return frame.contentDocument && frame.contentDocument.readyState === 'complete' && /index\.html$/.test(frame.contentWindow.location.pathname); } catch (error) { return false; } };
+      if (loaded()) { resolve(); return; }
+      frame.addEventListener('load', resolve);
+      frame.addEventListener('error', () => reject(new Error('docs/demo/index.html did not load')));
+    });
+    let page;
+    let view;
+    try { page = frame.contentDocument; view = frame.contentWindow; page.body.firstChild; } catch (error) { throw new Error('this page cannot reach docs/demo/index.html (open it over http, not from a file)'); }
+    const top = page.querySelector('.rf-top');
+    const foot = page.querySelector('.rf-foot');
+    const section = page.getElementById('rf-' + name);
+    if (!top || !foot) throw new Error('docs/demo/index.html has no pinned header (.rf-top) or bottom bar (.rf-foot); run "npm run sample"');
+    if (!section) throw new Error('the page has no section "rf-' + name + '"');
+    // The page follows data-theme on its root element. Scroll jumps must land at once.
+    page.documentElement.dataset.theme = 'dark';
+    page.documentElement.style.scrollBehavior = 'auto';
+    await page.fonts.ready;
+    await Promise.all([...page.images].map((image) => image.decode().catch(() => {})));
+    await settled();
+    const shade = isDark(view.getComputedStyle(page.body).backgroundColor);
+    if (shade === false) throw new Error('the page came out light (' + view.getComputedStyle(page.body).backgroundColor + ')');
+
+    view.scrollTo(0, 0);
+    const header = top.getBoundingClientRect().height;
+    const bar = foot.getBoundingClientRect().height;
+    // The section starts just below the pinned header. The first section already does at the top of the page.
+    // "origin" is where the section begins on the page, "start" the scroll that brings it under the header.
+    const origin = section.getBoundingClientRect().top;
+    const start = Math.max(0, Math.round(origin - header));
+    const length = page.documentElement.scrollHeight;
+    const boxes = blockers(page, view);
+    // The header's bottom edge must be clean too. Flush with the section it is. Scrolled a little further,
+    // only the section's empty top padding may go under the header: its first row must still sit AIR below it.
+    const clean = (trim) => (trim === 0 ? start === 0 || cut(boxes, start + header, TIGHT) !== '' : boxes.every((box) => box.bottom <= origin + 0.5 || box.top >= start + trim + header + AIR));
+    const edge = (height, trim) => (start + trim + height > length ? '' : grade(boxes, start + trim + height - bar));
+    if (!clean(0)) throw new Error('"' + name + '": the pinned header would cut through a row at the top of the section');
+
+    if (!asked) {
+      const trims = [];
+      for (let trim = 0; trim <= TRIM; trim++) if (clean(trim)) trims.push(trim);
+      const fits = [];
+      for (let height = MIN; height <= MAX; height++) {
+        const tries = trims.map((trim) => [height, trim, edge(height, trim)]);
+        const best = ORDER.map((wanted) => tries.find((entry) => entry[2] === wanted)).find(Boolean);
+        if (best) fits.push(best);
+      }
+      return { ...window.shotSize(), start, fits };
+    }
+    if (!clean(trimmed)) throw new Error('"' + name + '": trimming ' + trimmed + ' px would put part of the section under the header');
+    view.scrollTo(0, start + trimmed);
+    await settled();
+    if (Math.round(view.scrollY) !== start + trimmed) throw new Error('"' + name + '": the page is too short to start this section below the header on a ' + asked + ' px screen');
+    // Checked again on the laid-out screen rather than trusted from the measuring pass.
+    const upper = top.getBoundingClientRect();
+    const lower = foot.getBoundingClientRect();
+    if (Math.round(upper.top) !== 0 || Math.round(lower.bottom) !== asked) throw new Error('"' + name + '": the header or the bottom bar is not pinned to the screen edge');
+    const landed = grade(blockers(page, view), view.scrollY + lower.top);
+    if (!landed) throw new Error('"' + name + '": at ' + asked + ' px the bottom bar cuts through a row');
+    return { ...window.shotSize(), start, edge: landed };
+  })().catch((error) => ({ error: String(error && error.message || error) }));
+</script>
+</body>
+</html>

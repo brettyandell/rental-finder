@@ -1,0 +1,215 @@
+{
+  "title": "Sample: Denver to Phoenix rental",
+  "priceNote": "Sample data with made-up companies, not real prices",
+  "source": {
+    "name": "Example Cars"
+  },
+  "logos": {
+    "northstar": {
+      "file": "sample/northstar.svg"
+    },
+    "bluemesa": {
+      "file": "sample/bluemesa.svg"
+    },
+    "lot9": {
+      "file": "sample/lot9.svg"
+    }
+  },
+  "images": {
+    "hatch": {
+      "file": "sample/car-hatch.svg"
+    },
+    "sedan": {
+      "file": "sample/car-sedan.svg"
+    }
+  },
+  "best": "rt-14-21",
+  "baseline": "rt-13-21",
+  "baselineLabel": "the original dates",
+  "options": [
+    {
+      "id": "rt-14-21",
+      "label": "Round trip, 7 days",
+      "flag": "Cheapest, no strings",
+      "company": "Northstar",
+      "car": "Compact hatchback or similar",
+      "carClass": "Economy",
+      "total": 312,
+      "cell": [
+        1,
+        0
+      ],
+      "where": "Denver airport (DEN), pick up and return",
+      "when": "Sun Mar 14 to Sun Mar 21",
+      "short": "Mar 14 to 21",
+      "terms": "Unlimited miles. Free cancellation before pickup. Pay later.",
+      "url": "https://example.com/cars/den/2027-03-14/2027-03-21",
+      "logo": "northstar",
+      "carImage": "hatch"
+    },
+    {
+      "id": "rt-13-21",
+      "label": "Round trip, original dates",
+      "company": "Northstar",
+      "car": "Compact hatchback or similar",
+      "carClass": "Economy",
+      "total": 364,
+      "cell": [
+        0,
+        0
+      ],
+      "where": "Denver airport (DEN), pick up and return",
+      "when": "Sat Mar 13 to Sun Mar 21",
+      "short": "Mar 13 to 21",
+      "terms": "Unlimited miles. Free cancellation before pickup. Pay later.",
+      "url": "https://example.com/cars/den/2027-03-13/2027-03-21",
+      "logo": "northstar",
+      "carImage": "hatch"
+    },
+    {
+      "id": "rt-13-22",
+      "label": "Round trip, 9 days",
+      "company": "Blue Mesa",
+      "car": "Small sedan or similar",
+      "carClass": "Compact",
+      "total": 401,
+      "cell": [
+        0,
+        1
+      ],
+      "where": "Denver airport (DEN), pick up and return",
+      "when": "Sat Mar 13 to Mon Mar 22",
+      "short": "Mar 13 to 22",
+      "terms": "Not read yet.",
+      "url": "https://example.com/cars/den/2027-03-13/2027-03-22",
+      "logo": "bluemesa",
+      "carImage": "sedan"
+    },
+    {
+      "id": "rt-14-22",
+      "label": "Round trip, 8 days",
+      "company": "Blue Mesa",
+      "car": "Small sedan or similar",
+      "carClass": "Compact",
+      "total": 349,
+      "cell": [
+        1,
+        1
+      ],
+      "where": "Denver airport (DEN), pick up and return",
+      "when": "Sun Mar 14 to Mon Mar 22",
+      "short": "Mar 14 to 22",
+      "terms": "Not read yet.",
+      "url": "https://example.com/cars/den/2027-03-14/2027-03-22",
+      "logo": "bluemesa",
+      "carImage": "sedan"
+    },
+    {
+      "id": "rt-budget-lot",
+      "label": "Off-airport lot, 7 days",
+      "flag": "Cheaper, with strings",
+      "caution": true,
+      "company": "Lot 9 Rentals",
+      "car": "Mini or similar",
+      "carClass": "Mini",
+      "total": 240,
+      "where": "Off-airport lot near DEN, reached by shuttle",
+      "when": "Sun Mar 14 to Sun Mar 21",
+      "short": "Mar 14 to 21",
+      "terms": "200 miles a day. Large deposit. Out-of-state driving rules not read yet.",
+      "url": "https://example.com/cars/den/lot9",
+      "logo": "lot9",
+      "carImage": "hatch"
+    },
+    {
+      "id": "ow-pair",
+      "label": "Two one-way rentals",
+      "company": "Two companies",
+      "car": "Compact hatchback or similar",
+      "carClass": "Economy",
+      "total": 590,
+      "where": "DEN to Phoenix airport (PHX), then back",
+      "when": "Out Mar 13 to 15, back Mar 20 to 22",
+      "short": "Mar 13 to 22",
+      "terms": "Northstar out $330, Blue Mesa back $260. No car in Phoenix in between.",
+      "url": "https://example.com/cars/den/phx",
+      "carImage": "hatch"
+    }
+  ],
+  "grid": {
+    "corner": "Leave",
+    "rows": [
+      "Sat 13",
+      "Sun 14"
+    ],
+    "cols": [
+      "Sun 21",
+      "Mon 22"
+    ],
+    "caption": "Cheapest round trip for each pair of days. Tap a price to pick it.",
+    "note": "One-way out is $330 on either day. One-way back is $260."
+  },
+  "fuel": {
+    "source": "Example fuel prices",
+    "note": "Sample fuel prices by ZIP. Assumes 8 usable gallons a tank.",
+    "oneWayMiles": 820,
+    "localMiles": 60,
+    "usableGallons": 8,
+    "mpgChoices": [
+      30,
+      35,
+      40
+    ],
+    "mpgDefault": 35,
+    "stops": [
+      {
+        "name": "Denver, CO",
+        "zip": "80249",
+        "mile": 0,
+        "price": 3.1
+      },
+      {
+        "name": "Pueblo, CO",
+        "zip": "81008",
+        "mile": 115,
+        "price": 2.95
+      },
+      {
+        "name": "Raton, NM",
+        "zip": "87740",
+        "mile": 220,
+        "price": 3.05
+      },
+      {
+        "name": "Santa Fe, NM",
+        "zip": "87507",
+        "mile": 390,
+        "price": 2.89
+      },
+      {
+        "name": "Gallup, NM",
+        "zip": "87301",
+        "mile": 590,
+        "price": 3.02
+      },
+      {
+        "name": "Flagstaff, AZ",
+        "zip": "86001",
+        "mile": 675,
+        "price": 3.4
+      },
+      {
+        "name": "Phoenix, AZ",
+        "zip": "85034",
+        "mile": 820,
+        "price": 3.25
+      }
+    ]
+  },
+  "notChecked": [
+    "This is sample data. Nothing here was read from a live page.",
+    "Member rates.",
+    "Neighborhood branches."
+  ],
+  "footer": "Sample report shipped with the rental-finder skill. The companies, logos and car drawings are invented for the sample."
+}

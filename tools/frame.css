@@ -1,0 +1,16 @@
+/* The one frame every README image shares (see tools/make-screenshots.mjs).
+   The subject sits on the brand charcoal with a hairline edge, the same padding and the same corner
+   radius in all six images. Outside the rounded corners the PNG is transparent, so the image sits on
+   GitHub's dark page (#0d1117) and on its light page (#ffffff).
+   The frame draws no text. Captions belong to the README, where they can be read, searched and translated.
+   The frame takes its size from the subject (380 px for a chat view, 390 px for a phone screen), never
+   from the browser window, so one CSS px here is one px of the report. */
+:root {
+  --canvas: #161b22;   /* brand charcoal */
+  --edge: #30363d;     /* 1px line that gives the frame an edge on a #0d1117 page */
+  --radius: 22px;       /* the card and the widget round their corners by 12, and 12 + 9 + 1 = 22 keeps the two curves parallel */
+  --pad: 9px;          /* 380 + 2 x (9 + 1) = 400, so a chat view shown at width 400 is at its real size */
+}
+html, body { margin: 0; background: transparent; }
+body { font-family: Arial, Helvetica, sans-serif; }
+.frame { width: max-content; box-sizing: border-box; padding: var(--pad); background: var(--canvas); border: 1px solid var(--edge); border-radius: var(--radius); }

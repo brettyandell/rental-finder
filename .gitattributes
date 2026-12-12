@@ -1,0 +1,16 @@
+# Text files are stored and checked out with LF on every system. The report generator embeds
+# the sample SVGs byte for byte and writes its own source into the viewer, so a CRLF checkout
+# would rebuild docs/demo and assets/report-viewer.html differently from the committed copies.
+* text=auto eol=lf
+*.mjs text eol=lf
+*.sh text eol=lf
+*.py text eol=lf
+*.svg text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+*.ps1 text eol=crlf
+*.png binary
+*.zip binary

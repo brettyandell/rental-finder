@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Node ${{ matrix.node }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: [18, 20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Run the tests
+        run: npm test
+      - name: Build the sample report
+        run: npm run sample
+      - name: Build the report viewer
+        run: npm run viewer
+      - name: Build the skill zips
+        run: npm run package
+      - name: Check the shell installer parses
+        if: runner.os == 'Linux'
+        run: bash -n install.sh
+      - name: Run the shell installer
+        if: runner.os == 'Linux'
+        run: |
+          HOME="$RUNNER_TEMP/home" bash ./install.sh all
+          test -f "$RUNNER_TEMP/home/.copilot/skills/rental-finder/SKILL.md"
+      - name: Run the PowerShell installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          ./install.ps1 -Destination "$env:RUNNER_TEMP\skills"
+          if (-not (Test-Path "$env:RUNNER_TEMP\skills\rental-finder\SKILL.md")) { exit 1 }
+      # The sample report and the viewer are committed. Rebuilding them must change nothing;
+      # if this fails, run "npm run sample" and "npm run viewer" and commit the result.
+      - name: Check the committed demo and viewer are up to date
+        if: runner.os == 'Linux'
+        run: |
+          git diff --exit-code -- docs/demo skills/rental-finder/assets/report-viewer.html
+          new="$(git status --porcelain -- docs/demo skills/rental-finder/assets/report-viewer.html)"
+          if [ -n "$new" ]; then echo "Built but not committed:"; echo "$new"; exit 1; fi

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rental-finder chat view</title>
+<link rel="stylesheet" href="frame.css">
+<style>
+  /* What a chat gives a fragment: a width, and its own look for real buttons (the card's two follow-ups).
+     A bare element selector, so every rule the fragment sets for itself still wins. Nothing else is styled here. */
+  #slot { width: 380px; }
+  button { font-family: inherit; color: inherit; background: transparent; border: 1px solid #6e7681; border-radius: 8px; cursor: pointer; }
+</style>
+</head>
+<body>
+<!-- One chat view of the sample report (docs/demo), placed the way a dark chat places it: 380 px wide, no page around it.
+       ?f=summary                         the summary card
+       ?f=widget&tab=deal|dates|opts|fuel|notes   the interactive report with that tab open
+     The fragment picks its colors with prefers-color-scheme, so the browser must report a dark scheme.
+     tools/make-screenshots.mjs emulates one; to look at this page by hand, set your system or browser to dark. -->
+<main class="frame" id="frame"><div id="slot"></div></main>
+<script>
+  // Some chats give fragments a sendPrompt() helper for follow-up buttons; this stands in for it.
+  window.sendPrompt = () => {};
+  const query = new URLSearchParams(location.search);
+  const which = query.get('f') === 'widget' ? 'widget' : 'summary';
+  const tab = which === 'widget' ? query.get('tab') : '';
+  const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const settled = () => Promise.race([new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))), pause(300)]);
+  // True for a dark color, false for a light one, null when the value cannot be read.
+  function isDark(color) {
+    const parts = /^rgba?\(([^)]+)\)$/.exec(color);
+    if (!parts) return null;
+    const [red, green, blue, alpha = 1] = parts[1].split(/[\s,/]+/).map(Number);
+    if (alpha < 0.5) return null;
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue < 90;
+  }
+  // The capture script reads the frame's size from here, before and after it sizes the browser to it.
+  window.shotSize = () => {
+    const box = document.getElementById('frame').getBoundingClientRect();
+    return { width: box.width, height: box.height };
+  };
+  // Resolves to { width, height, note } once the view is laid out, or to { error } when it cannot be shown as intended.
+  window.shotReady = (async () => {
+    if (!matchMedia('(prefers-color-scheme: dark)').matches) throw new Error('the browser does not report a dark color scheme, so the view would come out light');
+    const response = await fetch('../docs/demo/' + which + '.html');
+    if (!response.ok) throw new Error('docs/demo/' + which + '.html returned ' + response.status + ' (run "npm run sample")');
+    const html = await response.text();
+    if (!/@media\s*\(\s*prefers-color-scheme\s*:\s*dark\s*\)/.test(html)) throw new Error('docs/demo/' + which + '.html has no @media (prefers-color-scheme:dark) rule, so it has no dark colors to show');
+    const slot = document.getElementById('slot');
+    slot.appendChild(document.createRange().createContextualFragment(html));
+    const notes = [];
+    if (tab) {
+      const button = slot.querySelector('.rf-nav [data-t="' + tab + '"]');
+      if (!button) throw new Error('the report has no tab button for "' + tab + '"');
+      button.click();
+      const pane = slot.querySelector('#rf-' + tab);
+      if (!pane || !pane.getClientRects().length) throw new Error('the "' + tab + '" tab did not open');
+    }
+    await document.fonts.ready;
+    await Promise.all([...slot.querySelectorAll('img')].map((image) => image.decode().catch(() => { notes.push('an image in the view did not load'); })));
+    await settled();
+    // The fragment's own root: the widest thing it drew (it also carries a style, a script and a hidden heading).
+    const view = [...slot.children].filter((child) => !/^(STYLE|SCRIPT)$/.test(child.tagName)).sort((a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width)[0];
+    if (!view) throw new Error('docs/demo/' + which + '.html drew nothing');
+    const shade = isDark(getComputedStyle(view).backgroundColor);
+    if (shade === false) throw new Error('the view came out light (' + getComputedStyle(view).backgroundColor + ')');
+    if (shade === null) notes.push('could not read the view background to confirm it is dark');
+    if (Math.round(view.getBoundingClientRect().width) !== 380) throw new Error('the view is ' + view.getBoundingClientRect().width + ' px wide, not 380');
+    // A chat does not scroll inside the widget, so anything past the pane's edge would be missing from the image.
+    const body = slot.querySelector('.rf-body');
+    if (body && body.scrollHeight > body.clientHeight + 1) notes.push('the open tab is ' + (body.scrollHeight - body.clientHeight) + ' px taller than the widget, so its end is cut off');
+    // A PNG has whole pixels. The card's height can end on a fraction, so the slot is rounded up to the next CSS px.
+    slot.style.height = Math.ceil(slot.getBoundingClientRect().height - 0.01) + 'px';
+    await settled();
+    return { ...window.shotSize(), note: notes.join('; ') };
+  })().catch((error) => ({ error: which + (tab ? ' ' + tab : '') + ': ' + String(error && error.message || error) }));
+</script>
+</body>
+</html>

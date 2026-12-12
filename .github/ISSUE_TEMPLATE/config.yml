@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Help installing in your assistant
+    url: https://github.com/brettyandell/rental-finder/blob/main/docs/platforms.md
+    about: Step-by-step guides for Claude, ChatGPT, Gemini, Antigravity, Microsoft Copilot, GitHub Copilot, Grok and Perplexity. Please check your guide first.

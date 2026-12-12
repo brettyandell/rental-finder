@@ -1,0 +1,13 @@
+{
+  "name": "rental-finder",
+  "description": "The rental-finder skill: cheapest US rental car comparisons with a fuel estimate and a visual report.",
+  "owner": { "name": "Brett Yandell" },
+  "plugins": [
+    {
+      "name": "rental-finder",
+      "source": "./",
+      "description": "rental-finder: find the cheapest US rental car for a trip, comparing companies, branches, dates, member rates and one-way versus round-trip options.",
+      "author": { "name": "Brett Yandell", "url": "https://github.com/brettyandell" }
+    }
+  ]
+}
