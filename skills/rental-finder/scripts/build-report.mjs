@@ -99,6 +99,8 @@ function rfCheck(D) {
   const text = (v) => v == null || typeof v === 'string';
   const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   if (!obj(D)) { errors.push('The report must be one JSON object: it starts with { and ends with }.'); return out; }
+  const proto = (v) => !!v && typeof v === 'object' && (own(v, '__proto__') || Object.keys(v).some((k) => proto(v[k])));
+  if (proto(D)) { errors.push('"__proto__" cannot be used as a name anywhere in the report.'); return out; }
   if (!str(D.title)) errors.push('"title" is required.');
   ['priceNote', 'footer', 'notesTitle', 'description', 'baselineLabel'].forEach((k) => { if (!text(D[k])) errors.push('"' + k + '" must be text in quotes.'); });
   if (D.source != null && !(obj(D.source) && str(D.source.name) && text(D.source.logo))) errors.push('"source" must look like { "name": "Site name" }.');
@@ -129,7 +131,7 @@ function rfCheck(D) {
     const at = 'options[' + i + ']';
     if (!obj(o)) { errors.push(at + ' must be an object.'); optsOk = false; return; }
     ['id', 'label', 'company', 'car', 'where', 'when', 'terms'].forEach((k) => {
-      if (o[k] == null || o[k] === '') errors.push(at + ' is missing "' + k + '".');
+      if (o[k] == null || (typeof o[k] === 'string' && !o[k].trim())) errors.push(at + ' is missing "' + k + '".');
       else if (typeof o[k] !== 'string') errors.push(at + '.' + k + ' must be text in quotes' + (k === 'id' ? ', such as "' + o[k] + '".' : '.'));
     });
     if (!(num(o.total) && o.total > 0 && o.total < 1e6)) errors.push(at + '.total must be a positive number under 1,000,000.');
@@ -208,12 +210,13 @@ function rfCheck(D) {
       warnings.push('Options "' + cur.id + '" and "' + o.id + '" share grid cell [' + key + ']; the grid shows the cheaper one without caution.');
       if (better > 0) shown.set(key, o);
     });
+    if (!shown.size) warnings.push('The date grid shows no prices: no option has a "cell". Give each option its "cell": [row, column], or leave "grid" out.');
   }
   D.options.forEach((o, i) => {
     const at = 'options[' + i + '] ("' + o.id + '")';
     if (o.list === false && !o.cell) warnings.push(at + ' cannot be reached in the report: it has "list": false and no grid cell.');
     else if (o.list === false && shown.get(o.cell[0] + ',' + o.cell[1]) !== o) warnings.push(at + ' cannot be reached in the report: it has "list": false and another option is shown in its grid cell.');
-    const sentences = o.terms.replace(/\.\s+/g, '.\n').split('\n');
+    const sentences = o.terms.trim().replace(/\.\s+/g, '.\n').split(/\s*\n\s*/);
     const lines = [o.where, o.when].concat(sentences).reduce((t, s) => t + Math.max(1, Math.ceil(s.length / 42)), 0);
     if (lines <= 6 && sentences.length > 3) warnings.push(at + ': "terms" has ' + sentences.length + ' sentences; the inline widget shows the first 2 and says "' + (sentences.length - 2) + ' more on the full page". Keep the terms to 3 sentences to show them all in the chat.');
     if (lines > 6) warnings.push(at + ': "where", "when" and "terms" come to about ' + lines + ' lines; the inline widget has room for about 6, so it shows the first terms and says how many more are on the full page. Shorten the terms to show them all in the chat.');
@@ -305,7 +308,7 @@ function client(D, L) {
     sv.className = 'rf-save' + (base && whole(base.total) > whole(o.total) && !o.caution ? ' good' : '');
     q('#rf-d-where').textContent = o.where;
     q('#rf-d-when').textContent = o.when;
-    const tm = q('#rf-d-terms'), dl = tm.parentNode, parts = o.terms.replace(/\.\s+/g, '.\n').split('\n');
+    const tm = q('#rf-d-terms'), dl = tm.parentNode, parts = o.terms.trim().replace(/\.\s+/g, '.\n').split(/\s*\n\s*/);
     let n = D.inline && parts.length > 3 ? 2 : parts.length;
     const draw = (tight) => {
       dl.classList.toggle('rf-tight', tight);
@@ -562,7 +565,7 @@ function shell(D, mode, plan) {
   const bare = o.car.replace(/ or similar$/i, '');
   const sub = o.company + (o.carClass && bare.toLowerCase() !== o.carClass.toLowerCase() ? ' · ' + o.carClass : '');
   const open = (D.notChecked || []).length;
-  const parts = o.terms.replace(/\.\s+/g, '.\n').split('\n'), keep = mode === 'frag' && parts.length > 3 ? 2 : parts.length;
+  const parts = o.terms.trim().replace(/\.\s+/g, '.\n').split(/\s*\n\s*/), keep = mode === 'frag' && parts.length > 3 ? 2 : parts.length;
   const terms = parts.slice(0, keep).map((t) => `<span>${esc(t)}</span>`).join('') + (keep < parts.length ? `<small>${parts.length - keep} more on the full page</small>` : '');
   const via = D.source ? `<span class="rf-via">${D.priceNote ? ' · ' : ''}via ${esc(D.source.name)}</span>` : '';
   const rest = tabs.slice(1).map((t) => `<section class="rf-p" id="rf-${t[0]}"></section>`).join('\n');
@@ -650,7 +653,7 @@ const CLAMP = 'display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clam
 const CSS = [
   '.rf{' + LIGHT + '}',
   '@media (prefers-color-scheme:dark){.rf{' + DARK + '}}',
-  '.rf{--b:var(--surface-2,var(--fb));--c:var(--bg-neutral,var(--fc));--i:var(--text-primary,var(--fi));--m:var(--text-secondary,var(--fm));--l:var(--border,var(--fl));--a:var(--text-accent,var(--fa));--g:var(--text-success,var(--fg));--w:var(--text-warning,var(--fw));display:flex;flex-direction:column;background:var(--b);color:var(--i);font:14px/1.4 ' + FONT + ';overflow:hidden;box-sizing:border-box;-webkit-text-size-adjust:100%}',
+  '.rf{--b:var(--surface-2,var(--fb));--c:var(--bg-neutral,var(--fc));--i:var(--text-primary,var(--fi));--m:var(--text-secondary,var(--fm));--l:var(--border,var(--fl));--a:var(--text-accent,var(--fa));--g:var(--text-success,var(--fg));--w:var(--text-warning,var(--fw));display:flex;flex-direction:column;background:var(--b);color:var(--i);font:14px/1.4 ' + FONT + ';overflow:hidden;box-sizing:border-box;overflow-wrap:anywhere;-webkit-text-size-adjust:100%}',
   '.rf *{box-sizing:border-box;min-width:0}',
   '.rf-frag{height:590px;border:0.5px solid var(--l);border-radius:12px}',
   '.rf-page{min-height:100vh;min-height:100dvh;max-width:480px;margin:0 auto;overflow:visible}',
@@ -681,7 +684,7 @@ const CSS = [
   '.rf-logo{flex:none;display:grid;place-items:center;width:76px;height:36px;padding:4px 6px;background:var(--ft);color:#15171a;border-radius:8px;border:0.5px solid rgba(0,0,0,.12);font-size:12px;font-weight:500;line-height:1.1;text-align:center;overflow:hidden}',
   '.rf-logo img{display:block;max-width:100%;max-height:100%;object-fit:contain}',
   '.rf-logo.sm{width:60px;height:30px;padding:3px 5px;font-size:11px}',
-  '.rf-ln{' + CLAMP + '}',
+  '.rf-ln{' + CLAMP + ';overflow-wrap:normal}',
   '.rf-row1{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:26px}',
   '.rf-lab{font-size:12px;color:var(--m)}',
   '.rf-flag{font-size:12px;padding:3px 10px;border-radius:999px;background:var(--bg-accent,var(--fab));color:var(--a);white-space:nowrap}',
@@ -770,14 +773,14 @@ const CSS = [
 const SUMMARY_CSS = [
   '.rfs{' + LIGHT + '}',
   '@media (prefers-color-scheme:dark){.rfs{' + DARK + '}}',
-  '.rfs{--b:var(--surface-2,var(--fb));--c:var(--bg-neutral,var(--fc));--i:var(--text-primary,var(--fi));--m:var(--text-secondary,var(--fm));--l:var(--border,var(--fl));--a:var(--text-accent,var(--fa));--g:var(--text-success,var(--fg));--w:var(--text-warning,var(--fw));background:var(--b);color:var(--i);border:0.5px solid var(--l);border-radius:12px;padding:14px 16px;font:14px/1.4 ' + FONT + ';max-width:520px;box-sizing:border-box}',
+  '.rfs{--b:var(--surface-2,var(--fb));--c:var(--bg-neutral,var(--fc));--i:var(--text-primary,var(--fi));--m:var(--text-secondary,var(--fm));--l:var(--border,var(--fl));--a:var(--text-accent,var(--fa));--g:var(--text-success,var(--fg));--w:var(--text-warning,var(--fw));background:var(--b);color:var(--i);border:0.5px solid var(--l);border-radius:12px;padding:14px 16px;font:14px/1.4 ' + FONT + ';max-width:520px;box-sizing:border-box;overflow-wrap:anywhere}',
   '.rfs *{box-sizing:border-box;min-width:0}',
   '.rfs-h{font-size:12px;color:var(--m);line-height:1.35}',
   '.rfs-h b{display:block;font-size:15px;font-weight:500;color:var(--i)}',
   '.rfs-top{display:flex;align-items:center;gap:12px;margin:12px 0 10px}',
   '.rfs-logo{flex:none;display:grid;place-items:center;width:76px;height:36px;padding:4px 6px;background:var(--ft);color:#15171a;border:0.5px solid rgba(0,0,0,.12);border-radius:8px;font-size:11px;font-weight:500;line-height:1.1;text-align:center;overflow:hidden}',
   '.rfs-logo img{display:block;max-width:100%;max-height:100%;object-fit:contain}',
-  '.rfs-logo span{' + CLAMP + '}',
+  '.rfs-logo span{' + CLAMP + ';overflow-wrap:normal}',
   '.rfs-n{flex:1;font-weight:500;line-height:1.25}',
   '.rfs-n small{display:block;font-weight:400;font-size:12px;color:var(--m)}',
   '.rfs-p{font-size:28px;font-weight:500;line-height:1;text-align:right}',
@@ -982,8 +985,10 @@ function main() {
       }
     }
     const html = viewerPage(report);
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, html);
+    try {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, html);
+    } catch (e) { fail('cannot write ' + file + ': ' + e.message); }
     console.log(`${path.basename(file)}  ${Buffer.byteLength(html)} bytes  ` + (report ? `(viewer holding "${report.title}")` : '(no-code viewer: build it with --data <report.json>, or paste a report into the page)'));
     if (warnings.length) { console.log('\nWarnings:'); for (const w of warnings) console.log('  - ' + w); }
     return;
@@ -1078,10 +1083,12 @@ ${js(clientData(true), fragL)}
 
   const card = summaryCard(D, plan, fragL, lead);
 
-  fs.mkdirSync(outDir, { recursive: true });
-  fs.writeFileSync(path.join(outDir, 'index.html'), page);
-  fs.writeFileSync(path.join(outDir, 'widget.html'), fragment);
-  fs.writeFileSync(path.join(outDir, 'summary.html'), card);
+  try {
+    fs.mkdirSync(outDir, { recursive: true });
+    fs.writeFileSync(path.join(outDir, 'index.html'), page);
+    fs.writeFileSync(path.join(outDir, 'widget.html'), fragment);
+    fs.writeFileSync(path.join(outDir, 'summary.html'), card);
+  } catch (e) { fail('cannot write to ' + outDir + ': ' + e.message); }
 
   console.log(`index.html   ${Buffer.byteLength(page)} bytes  (${Object.keys(pageL).length} images embedded)`);
   console.log(`widget.html  ${Buffer.byteLength(fragment)} bytes  (${Object.keys(fragL).length} logos embedded)`);

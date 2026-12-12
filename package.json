@@ -1,6 +1,6 @@
 {
   "name": "rental-finder-skill",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "private": true,
   "description": "rental-finder: an agent skill that finds the cheapest US rental car for a trip and shows it as a report.",
   "author": "Brett Yandell",

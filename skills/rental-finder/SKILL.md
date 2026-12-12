@@ -4,7 +4,7 @@ description: rental-finder. Find the cheapest US rental car for a trip by pricin
 license: MIT
 metadata:
   author: Brett Yandell
-  version: "2.1.0"
+  version: "2.1.1"
 ---
 
 # rental-finder

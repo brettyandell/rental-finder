@@ -93,7 +93,7 @@ The widget has a fixed height and cannot scroll, so each section must fit its pa
 
 - At most 6 listed options.
 - A date grid of at most 4 rows and 5 columns. With 4 rows, keep the caption and the note to about 4 lines between them (about 50 characters a line). Put the shorter list of dates in the rows, and drop the dearest rows.
-- For each option, `where`, `when` and `terms` together come to about 6 lines (about 42 characters a line; each sentence of `terms` starts a new line), and `terms` has at most 3 sentences. With more, the widget shows the first 2 and "N more on the full page"; terms that still do not fit are dropped and counted the same way. The page shows them all.
+- For each option, `where`, `when` and `terms` together come to about 6 lines (about 42 characters a line; each sentence of `terms` starts a new line), and `terms` has at most 3 sentences. With more, the widget shows the first 2 and "N more on the full page"; terms that still do not fit are dropped and counted the same way. The page shows them all. Every period followed by a space starts a new sentence, so write terms without abbreviations that end in a period: "9 am", "Saint Louis".
 - A company name of at most 16 characters when it has no logo.
 - In the Options list, `company` plus `short` (or `when`) fits one line at 340 px: at most 28 characters, 21 for the recommended option and 25 for one marked caution. Longer, and the end of the company name is cut (the line reads dates, then company).
 - `notChecked`, `priceNote` and `footer` together stay short: a handful of one-line items.

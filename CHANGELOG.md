@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.1.1 - 2026-12-12
+
+### Fixed
+
+- A trailing space or a blank line in an option's `terms` no longer counts as an extra sentence. Before, the chat widget could say "2 more on the full page" when one more existed, and the page drew an empty line.
+- Long text with no spaces, such as a long web address, now wraps instead of making the page or the summary card wider than the screen.
+- A report that uses `__proto__` as a name is refused, because the page and the summary card could read it differently.
+- A date grid in which no option has a `cell` now gets a build warning, and required text that is only spaces is reported as missing.
+- When the output cannot be written, the build prints one plain message instead of a stack trace.
+
+### Release snapshot
+
+- Reference screenshots of the built sample report: [desktop](docs/builds/v2.1.1/screenshot-desktop.png), [mobile](docs/builds/v2.1.1/screenshot-mobile.png).
+
 ## 2.1.0 - 2026-12-12
 
 First public release. Earlier versions were private.

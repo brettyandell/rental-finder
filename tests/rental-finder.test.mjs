@@ -210,6 +210,28 @@ test('the widget shows a fixed number of terms and counts the rest; the page sho
   assert.equal(warningsOf(mini({ options: [option('a', { terms: 'One. Two. Three.' })] })), '', 'three short terms need no advice');
 });
 
+test('a trailing space or a blank line in the terms is not a sentence', () => {
+  const spaced = buildIn(mini({ options: [option('a', { terms: 'One. Two. Three. ' }), option('b', { total: 350 })] }));
+  assert.equal(spaced.result.status, 0, spaced.result.stderr);
+  assert.equal(termsOf(spaced.read('widget.html')), '<span>One.</span><span>Two.</span><span>Three.</span>', 'a trailing space adds no empty sentence');
+  assert.equal(termsOf(spaced.read('index.html')), termsOf(spaced.read('widget.html')));
+  assert.ok(!spaced.result.stdout.includes('Warnings:'), spaced.result.stdout);
+  spaced.done();
+  assert.equal(warningsOf(mini({ options: [option('a', { terms: 'Line one\n\nLine two\r\nLine three' })] })), '', 'blank lines are not sentences');
+});
+
+test('long unbroken text wraps, and names the page would read differently are rejected', () => {
+  const built = buildIn(mini());
+  assert.match(built.read('widget.html'), /\.rf\{[^}]*overflow-wrap:anywhere/);
+  assert.match(built.read('index.html'), /\.rf\{[^}]*overflow-wrap:anywhere/);
+  assert.match(built.read('summary.html'), /\.rfs\{[^}]*overflow-wrap:anywhere/);
+  built.done();
+  const hidden = JSON.parse(JSON.stringify(mini({ fuel: shortFuel() })).replace('"oneWayMiles"', '"__proto__":{"roundTrip":false},"oneWayMiles"'));
+  assert.match(errorsOf(hidden), /"__proto__" cannot be used as a name/);
+  assert.match(warningsOf(mini({ grid: { rows: ['Sat 13'], cols: ['Sun 21'] } })), /The date grid shows no prices/);
+  assert.match(errorsOf(mini({ options: [option('a', { terms: '   ' })] })), /options\[0\] is missing "terms"/);
+});
+
 test('sections with nothing to show get no tab and no place in the keyboard order', () => {
   const grid = { rows: ['Sat 13'], cols: ['Sun 21', 'Mon 22'] };
   const cells = [option('a', { cell: [0, 0] }), option('b', { total: 350, cell: [0, 1] })];

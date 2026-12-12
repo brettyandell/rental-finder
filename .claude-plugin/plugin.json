@@ -1,6 +1,6 @@
 {
   "name": "rental-finder",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "description": "rental-finder: find the cheapest US rental car for a trip, comparing companies, branches, dates, member rates and one-way versus round-trip options, with a fuel estimate and a visual report.",
   "author": { "name": "Brett Yandell", "url": "https://github.com/brettyandell" },
   "homepage": "https://github.com/brettyandell/rental-finder",
